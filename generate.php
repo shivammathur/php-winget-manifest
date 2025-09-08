@@ -9,10 +9,10 @@ final class ManifestGenerator {
 
     private readonly string $version;
     private const string BASE_PATH = __DIR__;
-    private const string MATCH_RELEASE_DATE = '~<h4 id="php-%version%-.*?\((?<date>20\d\d-...-\d\d).*?\)</h4>~s';
-    private const string MATCH_RELEASE_VERSION = '~<h3 id="php-%version%" name="php-%version%" class="summary entry-title">PHP %version% \((?<version>.*?)\)</h3>~s';
-    private const string MATCH_DOWNLOAD_URL_X64 = '~<a href="(?<url>/downloads/releases/php-%version%\.\d\d?-Win32-(?:vs17|vs16|VC15)-x64\.zip)">Zip</a>.*?<span class="md5sum">sha256:\s(?<sha256>[a-z\d]{64})</span>~s';
-    private const string MATCH_DOWNLOAD_URL_X86 = '~<a href="(?<url>/downloads/releases/php-%version%\.\d\d?-Win32-(?:vs17|vs16|VC15)-x86\.zip)">Zip</a>.*?<span class="md5sum">sha256:\s(?<sha256>[a-z\d]{64})</span>~s';
+    private const string MATCH_RELEASE_VERSION = '~<h[23][^>]*>\s*PHP %version% \((?<version>\d+\.\d+\.\d+)\)\s*</h[23]>~s';
+    private const string MATCH_RELEASE_DATE = '~<h4>\\s*VS\\d+\\s+x64\\s+(?:Non\\s+)?Thread\\s+Safe\\s*<span class="time">(?<date>\\d{4}-[A-Za-z]{3}-\\d{2})\\s+\\d{2}:\\d{2}:\\d{2}\\s+UTC</span>\\s*</h4>~i';
+    private const string MATCH_DOWNLOAD_URL_X64 = '~<a href="(?<url>https://downloads\.php\.net/\~windows/releases/php-%version%\.\d+-Win32-(?:vs17|vs16|VC15)-x64\.zip)">Zip</a>.*?<span class="sha256"><strong>sha256:</strong>\s*(?<sha256>[a-f0-9]{64})~si';
+    private const string MATCH_DOWNLOAD_URL_X86 = '~<a href="(?<url>https://downloads\.php\.net/\~windows/releases/php-%version%\.\d+-Win32-(?:vs17|vs16|VC15)-x86\.zip)">Zip</a>.*?<span class="sha256"><strong>sha256:</strong>\s*(?<sha256>[a-f0-9]{64})~si';
 
     private ?string $newVersion = null;
 
@@ -66,7 +66,7 @@ final class ManifestGenerator {
             'version' => $this->version,
         ];
 
-        $source = 'https://windows.php.net/download/';
+        $source = 'https://www.php.net/downloads.php?os=windows&version=' . urlencode($this->version);
         $sourceHtml = file_get_contents($source);
 
         $version = preg_quote($this->version, '~');
@@ -81,7 +81,6 @@ final class ManifestGenerator {
 
         preg_match(str_replace('%version%', $version, self::MATCH_RELEASE_DATE), $sourceHtml, $matchesDate);
 
-
         if (empty($matchesDate['date'])) {
             throw new \RuntimeException('Unable to parse release date.');
         }
@@ -95,7 +94,7 @@ final class ManifestGenerator {
         }
 
         $return['x64'] = [
-            'url' => 'https://windows.php.net' . $matchesUrlx64['url'],
+            'url' => $matchesUrlx64['url'],
             'hash' => $matchesUrlx64['sha256'],
         ];
 
@@ -106,7 +105,7 @@ final class ManifestGenerator {
         }
 
         $return['x86'] = [
-            'url' => 'https://windows.php.net' . $matchesUrlx86['url'],
+            'url' => $matchesUrlx86['url'],
             'hash' => $matchesUrlx86['sha256'],
         ];
 
